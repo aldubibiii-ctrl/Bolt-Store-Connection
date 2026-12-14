@@ -30,17 +30,17 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     setProduct(null);
+    setNotFound(false);
     setQty(1);
     setActiveImg(0);
     setRelated([]);
-    // 'id' is a uuid column: only include the id branch when the slug is a valid uuid,
-    // otherwise Postgres rejects the whole OR with 22P02
+    // The secure RPC accepts either a product slug or UUID as text.
     supabase
       .rpc('get_product_by_slug', { p_slug: slug || '' })
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         const row = data as unknown as Product | null;
-        if (!row || row.status !== 'published') {
+        if (error || !row || row.status !== 'published') {
           setNotFound(true);
           return;
         }
