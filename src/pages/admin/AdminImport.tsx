@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/contexts/AppContext';
 import * as XLSX from 'xlsx';
-import { FileSpreadsheet, Loader2, CheckCircle2, XCircle, AlertTriangle, Copy, ListTree, Sparkles } from 'lucide-react';
+import { FileSpreadsheet, Loader2, CheckCircle2, XCircle, AlertTriangle, Copy, ListTree } from 'lucide-react';
 
 interface ImportReport {
   detected: number;
@@ -85,7 +85,6 @@ export default function AdminImport() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [error, setError] = useState('');
   const [dragOver, setDragOver] = useState(false);
-  const [queuedImages, setQueuedImages] = useState(0);
 
   const handleFile = async (file: File) => {
     setError('');
@@ -205,7 +204,8 @@ export default function AdminImport() {
                 failed++;
                 if (failures.length < 10) failures.push('Row ' + (i + j + 2) + ': ' + oneErr.message);
               }
-            } else imported += one?.length || 1;
+            } else if (one?.length) imported += one.length;
+            else duplicates++;
           }
         } else {
           imported += (data || []).length;
@@ -368,14 +368,6 @@ export default function AdminImport() {
                 : `${report.needsImageReview} product(s) without images — need manual image upload after review`}
             </p>
           )}
-          {queuedImages > 0 && (
-            <p className="mb-4 flex items-center gap-2 rounded-lg border border-gold-500/30 bg-gold-500/5 px-4 py-3 text-xs font-bold text-gold-300">
-              <Sparkles size={14} />
-              {lang === 'ar'
-                ? `${queuedImages} صورة أُضيفت إلى طابور استوديو الصور الذكي — عالجها من صفحة «استوديو الصور الذكي»`
-                : `${queuedImages} image(s) queued in the AI Studio — process them from the AI Product Studio page`}
-            </p>
-          )}
           {report.failures.length > 0 && (
             <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4">
               <p className="mb-2 text-xs font-bold text-red-300">{lang === 'ar' ? 'تفاصيل الأخطاء (أول 10):' : 'Error details (first 10):'}</p>
@@ -386,8 +378,8 @@ export default function AdminImport() {
           )}
           <p className="mt-4 text-[11px] text-silver-500">
             {lang === 'ar'
-              ? 'جميع المنتجات المستوردة بحالة مسودة — راجع الأسعار والصور والمواصفات ثم انشرها من صفحة المنتجات.'
-              : 'All imported products are drafts — review prices, images and specs, then publish from the Products page.'}
+              ? 'جميع المنتجات المستوردة بحالة مسودة — روابط الصور تُحفظ مع المنتج. ارفع الصور التي تريد تحسينها إلى استوديو الصور، ثم راجع الأسعار والمواصفات وانشر المنتجات.'
+              : 'All imported products are drafts — image URLs are saved with each product. Upload images you want enhanced to the AI Studio, review details, then publish.'}
           </p>
         </div>
       )}
