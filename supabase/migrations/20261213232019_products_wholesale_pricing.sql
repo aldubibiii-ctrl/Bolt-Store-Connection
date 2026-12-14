@@ -139,7 +139,8 @@ AS $$
     CASE WHEN can_see_wholesale() THEN p.sale_unit ELSE 'piece' END,
     CASE WHEN can_see_wholesale() THEN p.bulk_tiers ELSE '[]'::jsonb END
   FROM products p
-  WHERE (p_category_id IS NULL OR p.category_id = p_category_id)
+  WHERE p.status = 'published'
+    AND (p_category_id IS NULL OR p.category_id = p_category_id)
     AND (p_subcategory_id IS NULL OR p.subcategory_id = p_subcategory_id)
     AND (p_search IS NULL OR p_search = ''
          OR p.name_ar ILIKE '%' || p_search || '%'
