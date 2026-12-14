@@ -532,7 +532,6 @@ function CropAdjuster({ job, ar, onChange }: { job: Job; ar: boolean; onChange: 
         onPointerMove={onPointerMove}
         onPointerUp={finishSelection}
         onPointerCancel={finishSelection}
-        onLostPointerCapture={finishSelection}
         className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-lg border border-navy-700/60"
         title={ar ? 'اسحب بإصبعك أو القلم لتحديد منطقة المنتج' : 'Drag with touch, pen or mouse to select the product'}
       >
