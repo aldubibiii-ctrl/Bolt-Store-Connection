@@ -19,12 +19,6 @@ interface RfqLine {
 
 const EMPTY_LINE: RfqLine = { product_id: null, name_ar: '', name_en: '', sku: '', quantity: 1, target_price: null };
 
-function makeReference(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let ref = 'RFQ-';
-  for (let i = 0; i < 6; i++) ref += chars[Math.floor(Math.random() * chars.length)];
-  return ref;
-}
 
 export default function RfqPage() {
   const settings = useSettings();
@@ -54,37 +48,27 @@ export default function RfqPage() {
       return;
     }
     setBusy(true);
-    const reference = makeReference();
-    const { data: quote, error: quoteError } = await supabase
-      .from('rfq_quotes')
-      .insert({
-        reference,
-        contact_name: contactName.trim(),
-        contact_phone: contactPhone.trim(),
-        city: city.trim() || null,
-        notes: notes.trim() || null,
-      })
-      .select('id')
-      .maybeSingle();
-
-    if (quoteError || !quote) {
-      setBusy(false);
-      setError('تعذر إرسال الطلب — حاول مجدداً أو راسلنا عبر واتساب.');
-      return;
-    }
-
-    const { error: itemsError } = await supabase.from('rfq_items').insert(
-      valid.map((l) => ({
-        rfq_id: quote.id,
+    const { data: reference, error: submitError } = await supabase.rpc('submit_rfq_quote', {
+      p_contact_name: contactName.trim(),
+      p_contact_phone: contactPhone.trim(),
+      p_city: city.trim() || null,
+      p_notes: notes.trim() || null,
+      p_items: valid.map((l) => ({
         product_id: l.product_id,
         name_ar: l.name_ar.trim(),
         name_en: l.name_en.trim() || null,
         sku: l.sku?.trim() || null,
         quantity: Math.min(Math.max(1, Math.floor(l.quantity)), 100000),
         target_price: l.target_price != null && l.target_price > 0 ? l.target_price : null,
-      }))
-    );
+      })),
+    });
 
+    if (submitError || !reference) {
+      setBusy(false);
+      setError('تعذر إرسال الطلب — حاول مجدداً أو راسلنا عبر واتساب.');
+      return;
+    }
+    setDoneRef(reference);
     setBusy(false);
     if (itemsError) {
       setError('تم إنشاء الطلب لكن حدثت مشكلة في البنود — راسلنا عبر واتساب مع الرقم المرجعي.');
