@@ -62,7 +62,7 @@ DROP POLICY IF EXISTS "rfq_quotes_select_own_or_admin" ON rfq_quotes;
 CREATE POLICY "rfq_quotes_select_own_or_admin"
 ON rfq_quotes FOR SELECT
 TO anon, authenticated
-USING (auth.uid() IS NOT NULL AND auth.uid() = user_id OR has_any_admin());
+USING ((auth.uid() IS NOT NULL AND auth.uid() = user_id) OR is_admin());
 
 DROP POLICY IF EXISTS "rfq_quotes_insert_any" ON rfq_quotes;
 DROP POLICY IF EXISTS "rfq_items_insert_any" ON rfq_items;
@@ -74,8 +74,8 @@ DROP POLICY IF EXISTS "rfq_quotes_update_admin" ON rfq_quotes;
 CREATE POLICY "rfq_quotes_update_admin"
 ON rfq_quotes FOR UPDATE
 TO authenticated
-USING (has_any_admin())
-WITH CHECK (has_any_admin());
+USING (is_admin())
+WITH CHECK (is_admin());
 
 -- ============ 2) rfq_items ============
 CREATE TABLE IF NOT EXISTS rfq_items (
@@ -102,7 +102,7 @@ CREATE POLICY "rfq_items_select_own_or_admin"
 ON rfq_items FOR SELECT
 TO anon, authenticated
 USING (
-  has_any_admin()
+  is_admin()
   OR EXISTS (
     SELECT 1 FROM rfq_quotes q
     WHERE q.id = rfq_items.rfq_id
