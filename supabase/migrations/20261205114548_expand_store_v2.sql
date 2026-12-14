@@ -9,11 +9,12 @@
   cta_label_en, link_url, sort_order, is_active) — content managed from admin.
 
 2. Data Changes
-- Add 5 new categories (7th-10th): stickers & lines, entertainment & screens, safety & offroad,
-  parts by brand/model, accessories. Total 10.
-- Update currency codes: YER_OLD → YER-S (Sanaa market, 533/USD), YER_NEW → YER-A (Aden market,
-  1571/USD). SAR rate set so that 1 SAR = 140.2 YER-S, i.e. USD→YER-S 533 / SAR→YER-S 140.2.
-  These are reference values dated 2026-12-05.
+- Add 5 categories (6th-10th): stickers & lines, entertainment & screens, safety & offroad,
+  parts by brand/model, and accessories. Total: 10 categories including the 5 existing ones.
+- Rename currency codes: YER_OLD → YER-S (Sanaa market, 533 YER-S/USD),
+  YER_NEW → YER-A (Aden market, 1571 YER-A/USD).
+- Exchange rates are stored as units per 1 USD. SAR is set to 533 / 140.2 = 3.801712,
+  making 1 SAR equivalent to approximately 140.2 YER-S. Reference values dated 2026-12-05.
 
 3. Security
 - RLS on hero_sliders: public read for active rows, admin write (same model as categories).
@@ -58,12 +59,13 @@ TO authenticated USING (public.is_admin());
 GRANT SELECT ON public.hero_sliders TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.hero_sliders TO authenticated;
 
--- New categories (7-10)
+-- Add the five new categories as categories 6-10
 INSERT INTO public.categories (slug, name_ar, name_en, image_url, sort_order) VALUES
-('stickers', 'الخطوط والاستيكرات', 'Stickers & Lines', 'https://images.pexels.com/photos/39779122/pexels-photo-39779122.jpeg?auto=compress&cs=tinysrgb&w=1200', 7),
-('entertainment', 'الترفيه والشاشات', 'Entertainment & Screens', 'https://images.pexels.com/photos/9703059/pexels-photo-9703059.jpeg?auto=compress&cs=tinysrgb&w=1200', 8),
-('safety', 'الأمان ومستلزمات الرحلات', 'Safety & Trip Supplies', 'https://images.pexels.com/photos/17716167/pexels-photo-17716167.jpeg?auto=compress&cs=tinysrgb&w=1200', 9),
-('parts-by-model', 'قطع حسب ماركة السيارة', 'Parts by Make & Model', 'https://images.pexels.com/photos/13010626/pexels-photo-13010626.jpeg?auto=compress&cs=tinysrgb&w=1200', 10)
+('stickers', 'الخطوط والاستيكرات', 'Stickers & Lines', 'https://images.pexels.com/photos/39779122/pexels-photo-39779122.jpeg?auto=compress&cs=tinysrgb&w=1200', 6),
+('entertainment', 'الترفيه والشاشات', 'Entertainment & Screens', 'https://images.pexels.com/photos/9703059/pexels-photo-9703059.jpeg?auto=compress&cs=tinysrgb&w=1200', 7),
+('safety', 'الأمان ومستلزمات الرحلات', 'Safety & Trip Supplies', 'https://images.pexels.com/photos/17716167/pexels-photo-17716167.jpeg?auto=compress&cs=tinysrgb&w=1200', 8),
+('parts-by-model', 'قطع حسب ماركة السيارة', 'Parts by Make & Model', 'https://images.pexels.com/photos/13010626/pexels-photo-13010626.jpeg?auto=compress&cs=tinysrgb&w=1200', 9),
+('accessories', 'إكسسوارات السيارات', 'Car Accessories', 'https://images.pexels.com/photos/9513509/pexels-photo-9513509.jpeg?auto=compress&cs=tinysrgb&w=1200', 10)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.subcategories (category_id, slug, name_ar, name_en, sort_order)
@@ -87,12 +89,33 @@ JOIN (VALUES
 ) AS v(cat, slug, name_ar, name_en, sort_order) ON v.cat = c.slug
 ON CONFLICT (slug) DO NOTHING;
 
--- Add an "accessories" category too (requested explicitly)
-INSERT INTO public.categories (slug, name_ar, name_en, image_url, sort_order) VALUES
-('accessories', 'إكسسوارات السيارات', 'Car Accessories', 'https://images.pexels.com/photos/9513509/pexels-photo-9513509.jpeg?auto=compress&cs=tinysrgb&w=1200', 11)
-ON CONFLICT (slug) DO NOTHING;
+-- Rename the existing currency codes and apply reference exchange rates.
+-- The rates column stores units of each currency per 1 USD.
+UPDATE public.currencies
+SET code = 'YER-S'
+WHERE code = 'YER_OLD';
 
--- Currency updates: use Sanaa/Aden reference rates dated 2026-12-05
-UPDATE public.currencies SET rate = 533, name_ar = 'الريال اليمني القديم (سوق صنعاء)', name_en = 'Yemeni Rial - Old (Sanaa)', symbol = 'ر.ع ق', updated_at = now() WHERE code = 'YER_OLD';
-UPDATE public.currencies SET rate = 1571, name_ar = 'الريال اليمني الجديد (سوق عدن)', name_en = 'Yemeni Rial - New (Aden)', symbol = 'ر.ع ج', updated_at = now() WHERE code = 'YER_NEW';
-UPDATE public.currencies SET rate = 142.13, updated_at = now() WHERE code = 'SAR'; -- 533/3.75
+UPDATE public.currencies
+SET code = 'YER-A'
+WHERE code = 'YER_NEW';
+
+UPDATE public.currencies
+SET rate = 533,
+    name_ar = 'الريال اليمني القديم (سوق صنعاء)',
+    name_en = 'Yemeni Rial - Old (Sanaa)',
+    symbol = 'ر.ع ق',
+    updated_at = now()
+WHERE code = 'YER-S';
+
+UPDATE public.currencies
+SET rate = 1571,
+    name_ar = 'الريال اليمني الجديد (سوق عدن)',
+    name_en = 'Yemeni Rial - New (Aden)',
+    symbol = 'ر.ع ج',
+    updated_at = now()
+WHERE code = 'YER-A';
+
+UPDATE public.currencies
+SET rate = 3.801712,
+    updated_at = now()
+WHERE code = 'SAR';
