@@ -62,7 +62,7 @@ DROP POLICY IF EXISTS "merchant_applications_select_own" ON merchant_application
 CREATE POLICY "merchant_applications_select_own"
 ON merchant_applications FOR SELECT
 TO authenticated
-USING (auth.uid() = user_id OR has_any_admin());
+USING (auth.uid() = user_id OR is_admin());
 
 DROP POLICY IF EXISTS "merchant_applications_insert_own" ON merchant_applications;
 CREATE POLICY "merchant_applications_insert_own"
@@ -107,7 +107,7 @@ DROP POLICY IF EXISTS "merchant_profiles_select_own" ON merchant_profiles;
 CREATE POLICY "merchant_profiles_select_own"
 ON merchant_profiles FOR SELECT
 TO authenticated
-USING (auth.uid() = user_id OR has_any_admin());
+USING (auth.uid() = user_id OR is_admin());
 
 -- ============ 3) الدوال الأمنية ============
 CREATE OR REPLACE FUNCTION is_approved_merchant()
@@ -132,7 +132,7 @@ SET search_path = public
 STABLE
 AS $$
   SELECT CASE
-    WHEN has_any_admin() THEN 'admin'
+    WHEN is_admin() THEN 'admin'
     WHEN EXISTS (SELECT 1 FROM merchant_profiles
                  WHERE merchant_profiles.user_id = auth.uid()
                    AND merchant_profiles.status = 'approved') THEN 'approved'
@@ -162,7 +162,7 @@ AS $$
 DECLARE
   v_application merchant_applications%ROWTYPE;
 BEGIN
-  IF NOT has_any_admin() THEN
+  IF NOT is_admin() THEN
     RAISE EXCEPTION 'Not authorized';
   END IF;
 
