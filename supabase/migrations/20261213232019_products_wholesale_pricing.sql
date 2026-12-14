@@ -29,7 +29,7 @@
 4. الأمان
 - لا سياسات جديدة على products (سياستها القائمة كما هي).
 - الدالة get_products_for_catalog تُمنح EXECUTE لـ anon وauthenticated (مستخدمة في الواجهة العامة)
-  لكن أعمدة الجملة مشروطة بـ is_approved_merchant()/has_any_admin() داخل الدالة نفسها.
+  لكن أعمدة الجملة مشروطة بـ is_approved_merchant()/is_admin() داخل الدالة نفسها.
 - الدوال idempotent (CREATE OR REPLACE) — الهجرة آمنة لإعادة التشغيل.
 */
 
@@ -74,7 +74,7 @@ SECURITY DEFINER
 SET search_path = public
 STABLE
 AS $$
-  SELECT has_any_admin() OR is_approved_merchant();
+  SELECT is_admin() OR is_approved_merchant();
 $$;
 
 REVOKE EXECUTE ON FUNCTION can_see_wholesale() FROM PUBLIC, anon;
