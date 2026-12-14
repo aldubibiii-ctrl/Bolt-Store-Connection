@@ -208,35 +208,9 @@ export default function AdminImport() {
             else duplicates++;
           }
         } else {
-          imported += (data || []).length;
-        }
-
-        // Queue imported image URLs into the AI studio. Independent of the import flow:
-        // any failure here never blocks the remaining batches.
-        try {
-          const { data: sessionData2 } = await supabase.auth.getSession();
-          const email = sessionData2.session?.user.email || '';
-          const rows2 = (insErr ? [] : (data || [])) as { id: string; images: string[]; category_id: string | null }[];
-          const imageJobs: Record<string, unknown>[] = [];
-          for (const up of rows2) {
-            for (const imgUrl of up.images || []) {
-              if (!/^https?:\/\//.test(imgUrl)) continue;
-              imageJobs.push({
-                product_id: up.id,
-                category_slug: [...catIds.entries()].find(([, id]) => id === up.category_id)?.[0] || null,
-                source_image_url: imgUrl,
-                status: 'pending',
-                processed_by: email,
-              });
-            }
-          }
-          if (imageJobs.length > 0) {
-            const { error: qErr2 } = await supabase.from('studio_images').insert(imageJobs);
-            if (qErr2) throw qErr2;
-            setQueuedImages((q) => q + imageJobs.length);
-          }
-        } catch (qErr) {
-          console.error('studio queue:', qErr);
+          const returned = (data || []).length;
+          imported += returned;
+          duplicates += Math.max(0, batch.length - returned);
         }
 
         setLive({ imported, failed, duplicates });
