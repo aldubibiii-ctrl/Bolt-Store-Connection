@@ -54,7 +54,7 @@ ALTER TABLE rfq_quotes ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_rfq_quotes_user ON rfq_quotes (user_id);
 CREATE INDEX IF NOT EXISTS idx_rfq_quotes_status ON rfq_quotes (status);
 
-GRANT SELECT, INSERT ON rfq_quotes TO anon, authenticated;
+GRANT SELECT ON rfq_quotes TO anon, authenticated;
 GRANT SELECT, UPDATE ON rfq_quotes TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON rfq_quotes TO service_role;
 
@@ -65,10 +65,10 @@ TO anon, authenticated
 USING (auth.uid() IS NOT NULL AND auth.uid() = user_id OR has_any_admin());
 
 DROP POLICY IF EXISTS "rfq_quotes_insert_any" ON rfq_quotes;
-CREATE POLICY "rfq_quotes_insert_any"
-ON rfq_quotes FOR INSERT
-TO anon, authenticated
-WITH CHECK (user_id IS NULL OR auth.uid() = user_id);
+DROP POLICY IF EXISTS "rfq_items_insert_any" ON rfq_items;
+
+-- Browser clients must submit the header and all items through the atomic RPC below.
+-- This prevents guest users from attaching items to someone else's RFQ.
 
 DROP POLICY IF EXISTS "rfq_quotes_update_admin" ON rfq_quotes;
 CREATE POLICY "rfq_quotes_update_admin"
@@ -94,7 +94,7 @@ ALTER TABLE rfq_items ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS idx_rfq_items_rfq ON rfq_items (rfq_id);
 
-GRANT SELECT, INSERT ON rfq_items TO anon, authenticated;
+GRANT SELECT ON rfq_items TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON rfq_items TO service_role;
 
 DROP POLICY IF EXISTS "rfq_items_select_own_or_admin" ON rfq_items;
@@ -112,7 +112,79 @@ USING (
 );
 
 DROP POLICY IF EXISTS "rfq_items_insert_any" ON rfq_items;
-CREATE POLICY "rfq_items_insert_any"
-ON rfq_items FOR INSERT
-TO anon, authenticated
-WITH CHECK (true);
+
+CREATE OR REPLACE FUNCTION public.submit_rfq_quote(
+  p_contact_name text,
+  p_contact_phone text,
+  p_city text DEFAULT NULL,
+  p_notes text DEFAULT NULL,
+  p_items jsonb DEFAULT '[]'::jsonb
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+DECLARE
+  v_quote_id uuid;
+  v_reference text;
+  v_item jsonb;
+  v_quantity integer;
+  v_product_id uuid;
+BEGIN
+  IF length(trim(coalesce(p_contact_name, ''))) = 0
+     OR length(trim(coalesce(p_contact_phone, ''))) = 0 THEN
+    RAISE EXCEPTION 'Contact name and phone are required';
+  END IF;
+
+  IF jsonb_typeof(p_items) <> 'array'
+     OR jsonb_array_length(p_items) < 1
+     OR jsonb_array_length(p_items) > 100 THEN
+    RAISE EXCEPTION 'RFQ must contain between 1 and 100 items';
+  END IF;
+
+  v_reference := 'RFQ-' || upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+
+  INSERT INTO rfq_quotes (
+    reference, user_id, contact_name, contact_phone, city, notes
+  ) VALUES (
+    v_reference, auth.uid(), trim(p_contact_name), trim(p_contact_phone),
+    nullif(trim(coalesce(p_city, '')), ''),
+    nullif(trim(coalesce(p_notes, '')), '')
+  ) RETURNING id INTO v_quote_id;
+
+  FOR v_item IN SELECT value FROM jsonb_array_elements(p_items)
+  LOOP
+    v_quantity := (v_item->>'quantity')::integer;
+    IF v_quantity < 1 OR v_quantity > 100000 THEN
+      RAISE EXCEPTION 'Invalid item quantity';
+    END IF;
+
+    v_product_id := nullif(v_item->>'product_id', '')::uuid;
+
+    IF length(trim(coalesce(v_item->>'name_ar', ''))) = 0 THEN
+      RAISE EXCEPTION 'Arabic product name is required';
+    END IF;
+
+    INSERT INTO rfq_items (
+      rfq_id, product_id, name_ar, name_en, sku, quantity, target_price
+    ) VALUES (
+      v_quote_id,
+      v_product_id,
+      trim(v_item->>'name_ar'),
+      nullif(trim(coalesce(v_item->>'name_en', '')), ''),
+      nullif(trim(coalesce(v_item->>'sku', '')), ''),
+      v_quantity,
+      CASE
+        WHEN nullif(v_item->>'target_price', '') IS NULL THEN NULL
+        ELSE greatest(0, (v_item->>'target_price')::numeric)
+      END
+    );
+  END LOOP;
+
+  RETURN v_reference;
+END;
+$;
+
+REVOKE EXECUTE ON FUNCTION public.submit_rfq_quote(text, text, text, text, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_rfq_quote(text, text, text, text, jsonb) TO anon, authenticated;
