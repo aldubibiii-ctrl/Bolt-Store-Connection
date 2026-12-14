@@ -1,0 +1,7 @@
+project_id = "al-embrator-auto"
+
+[functions.create-admin]
+verify_jwt = false
+
+[functions.studio-process]
+verify_jwt = true

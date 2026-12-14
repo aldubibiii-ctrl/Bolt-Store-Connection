@@ -1,0 +1,13 @@
+{
+  "projectId": "73661008",
+  "functions": {
+    "create-admin": {
+      "hasChanged": false,
+      "hash": "a6580953c5352d79a1e947a2a79d2849164a50a98fb8031a147cffecfbecf8a9"
+    },
+    "studio-process": {
+      "hasChanged": false,
+      "hash": "ba73f5e299b83aacc3e7ac864fbfc38cecb2cdf465b489191ce9d9ba5db2aab9"
+    }
+  }
+}
