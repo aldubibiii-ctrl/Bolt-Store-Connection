@@ -1,0 +1,40 @@
+/*
+# Add 13 more products to thin categories (batch 4)
+
+1. Purpose
+- Ensures every one of the 10 categories has a rich, browsable product list.
+  Focuses on the thinnest categories: stickers/lines (3 published),
+  parts-by-make (3), suspension/lowering (5), and decoration (5).
+- Adds make-specific packages for Toyota, Nissan, Hyundai, Ford and Chevrolet,
+  thermal-printing and pinstripe products for the stickers category, interior
+  decoration items, and suspension parts.
+- All rows published but flagged is_sample = true (owner review badge).
+2. New Tables
+- None.
+3. Modified Tables
+- products: INSERT of 13 rows; ON CONFLICT (sku) DO NOTHING keeps re-runs safe.
+4. Security
+- No policy changes.
+*/
+
+INSERT INTO public.products
+  (sku, slug, name_ar, name_en, desc_ar, desc_en, category_id, price, compare_at_price, stock, brand, manufacturer, compatible_models, vehicle_make, vehicle_model, vehicle_year, specs, images, status, is_sample, sales_count)
+VALUES
+  -- Stickers & lines
+  ('TCS-STK-004','car-pinstripes','خطوط ديكور جانبية مزدوجة','Double Pinstripe Decals','خطوط ديكور مزدوجة بجودة عالية تُركب على الجوانب لتعطي سيارتك رياضية كلاسيكية.','High-quality double pinstripe decals for the sides, a classic sporty touch.',(SELECT id FROM categories WHERE slug='stickers'),17.00,23.00,40,'DecalPro','DecalPro','جميع الموديلات',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/38953364/pexels-photo-38953364.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,21),
+  ('TCS-STK-005','emblem-set','طقم شعارات وملصقات للهيكل','Body Emblem & Badge Set','طقم شعارات معدنية وملصقات تُركب على الهيكل والصدام لتمييز سيارتك.','Metal emblems and badges for the body and bumpers to set your car apart.',(SELECT id FROM categories WHERE slug='stickers'),21.00,NULL,30,'DecalPro','DecalPro','جميع الموديلات',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/19319608/pexels-photo-19319608.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,18),
+  ('TCS-STK-006','thermal-print-custom','طباعة حرارية مخصصة باسمك','Custom Thermal-Print Decals','طباعة حرارية مخصصة بتصميمك أو اسمك على فينيل مقاوم للشمس والماء.','Custom thermal-printed vinyl decals with your design or name, sun and water resistant.',(SELECT id FROM categories WHERE slug='stickers'),19.00,26.00,45,'PrintCar','PrintCar','حسب الطلب',NULL,NULL,NULL,'[{"ar":"تصميم حسب طلبك","en":"Your own design"},{"ar":"فينيل مقاوم للشمس والماء","en":"Sun & water resistant vinyl"}]','["https://images.pexels.com/photos/8917975/pexels-photo-8917975.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,27),
+  ('TCS-STK-007','vinyl-rolls','لفات فينيل ملونة للتغليف','Colored Vinyl Roll','لفة فينيل ملونة عالية الجودة للتغليف الجزئي أو الطباعة الحرارية.','High-quality colored vinyl roll for partial wrapping or thermal printing.',(SELECT id FROM categories WHERE slug='stickers'),28.00,NULL,25,'PrintCar','PrintCar','جميع الموديلات',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/36766860/pexels-photo-36766860.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,11),
+  -- Parts by make
+  ('TCS-PRT-004','hyundai-package','بكج تجميلي كامل لهيونداي','Full Styling Package - Hyundai','بكج متكامل لسيارات هيونداي: حماية + عازل + إضاءة داخلية بسعر خاص.','Complete package for Hyundai: protection + tint + interior lighting at a special price.',(SELECT id FROM categories WHERE slug='parts-by-model'),299.00,389.00,5,'Emperor','Emperor','إلنترا، أكسنت، توسان','Hyundai','Elantra / Accent / Tucson',NULL,'[]','["https://images.pexels.com/photos/4077265/pexels-photo-4077265.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,24),
+  ('TCS-PRT-005','ford-parts','قطع وإكسسوارات لفورد','Parts & Accessories - Ford','قطع وإكسسوارات أصلية لسيارات فورد مع تركيب مضمون وضمان.','Original parts and accessories for Ford vehicles with guaranteed fit and warranty.',(SELECT id FROM categories WHERE slug='parts-by-model'),89.00,115.00,10,'OEM Plus','OEM Plus','إف-150، إكسبلورر، إيدج','Ford','F-150 / Explorer / Edge',NULL,'[]','["https://images.pexels.com/photos/19274705/pexels-photo-19274705.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,16),
+  ('TCS-PRT-006','chevrolet-parts','قطع وحساسات لشيفروليه','Parts & Sensors - Chevrolet','قطع وحساسات أصلية لشيفروليه بأسعار منافسة وتركيب سريع.','Original parts and sensors for Chevrolet at competitive prices with quick fitment.',(SELECT id FROM categories WHERE slug='parts-by-model'),84.00,NULL,10,'OEM Plus','OEM Plus','كابرس، تاهو، ماليبو','Chevrolet','Caprice / Tahoe / Malibu',NULL,'[]','["https://images.pexels.com/photos/29567207/pexels-photo-29567207.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,13),
+  ('TCS-PRT-007','toyota-cruiser-package','بكج تجهيز للاند كروزر','Toyota Land Cruiser Prep Package','بكج تجهيز كامل للاند كروزر: حماية PPF + عازل + شاشة أندرويد + حساسات ركن.','Full prep package for the Land Cruiser: PPF + tint + Android screen + parking sensors.',(SELECT id FROM categories WHERE slug='parts-by-model'),549.00,679.00,3,'Emperor','Emperor','لاند كروزر','Toyota','Land Cruiser',NULL,'[{"ar":"حماية PPF كاملة","en":"Full PPF protection"},{"ar":"عازل حراري بضمان 5 سنوات","en":"5-year warranty tint"},{"ar":"شاشة أندرويد + حساسات","en":"Android screen + sensors"}]','["https://images.pexels.com/photos/10658277/pexels-photo-10658277.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,22),
+  ('TCS-PRT-008','nissan-patrol-package','بكج تجهيز للباترول','Nissan Patrol Prep Package','بكج متكامل للباترول يشمل الحماية والتظليل والإضاءة المحيطية والصوت.','Complete Patrol package covering protection, tint, ambient lighting and audio.',(SELECT id FROM categories WHERE slug='parts-by-model'),599.00,749.00,3,'Emperor','Emperor','باترول','Nissan','Patrol',NULL,'[]','["https://images.pexels.com/photos/19311694/pexels-photo-19311694.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,19),
+  -- Suspension
+  ('TCS-SUS-006','spring-lowering-kit','طقم نوابض تخفيض رياضي','Sport Lowering Springs','نوابض رياضية تخفض السيارة بشكل معتدل مع الحفاظ على راحة القيادة.','Sport lowering springs for a moderate drop while keeping ride comfort.',(SELECT id FROM categories WHERE slug='suspension'),159.00,199.00,6,'LowerPro','LowerPro','حسب الموديل',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/8986137/pexels-photo-8986137.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,14),
+  ('TCS-SUS-007','camber-kit','طقم كامبر للتعديل','Camber Adjustment Kit','طقم تعديل كامبر لضبط زوايا العجلات بعد التخفيض لتآكل متساوٍ للإطارات.','Camber kit to correct wheel angles after lowering for even tire wear.',(SELECT id FROM categories WHERE slug='suspension'),45.00,NULL,12,'LowerPro','LowerPro','حسب الموديل',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/3807799/pexels-photo-3807799.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,8),
+  -- Decoration
+  ('TCS-DEC-004','gauge-rings','حلقات عدادات مضيئة','Illuminated Gauge Rings','حلقات مضيئة للعدادات تمنح لوحة القيادة مظهراً رياضياً ليلياً.','Illuminated gauge rings for a sporty night dashboard look.',(SELECT id FROM categories WHERE slug='decoration'),23.00,30.00,20,'Emperor','Emperor','حسب الموديل',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/29136672/pexels-photo-29136672.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,25),
+  ('TCS-DEC-005','cup-holder-led','حواضن أكواب بإضاءة','LED Cup Holders','حواضن أكواب بإضاءة محيطية تغني مظهر المقصورة الداخلي.','Cup holders with ambient LED glow to lift the cabin look.',(SELECT id FROM categories WHERE slug='decoration'),11.00,15.00,35,'DecoFun','DecoFun','جميع الموديلات',NULL,NULL,NULL,'[]','["https://images.pexels.com/photos/12369534/pexels-photo-12369534.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"]','published',true,34)
+ON CONFLICT (sku) DO NOTHING;
