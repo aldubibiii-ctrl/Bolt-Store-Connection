@@ -432,50 +432,128 @@ function StagePreview({ job }: { job: Job }) {
 
 function CropAdjuster({ job, ar, onChange }: { job: Job; ar: boolean; onChange: (crop: { x: number; y: number; w: number; h: number } | null) => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const hasCrop = !!job.cropRegion;
-  const pctFromEvent = (e: React.MouseEvent) => {
-    const rect = boxRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    return { x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) };
+
+  const getImageContentRect = () => {
+    const img = imageRef.current;
+    if (!img) return null;
+    const rect = img.getBoundingClientRect();
+    const naturalWidth = img.naturalWidth || job.analysis?.width || 0;
+    const naturalHeight = img.naturalHeight || job.analysis?.height || 0;
+    if (!naturalWidth || !naturalHeight || !rect.width || !rect.height) return null;
+    const scale = Math.min(rect.width / naturalWidth, rect.height / naturalHeight);
+    const width = naturalWidth * scale;
+    const height = naturalHeight * scale;
+    return {
+      left: rect.left + (rect.width - width) / 2,
+      top: rect.top + (rect.height - height) / 2,
+      width,
+      height,
+      naturalWidth,
+      naturalHeight,
+    };
   };
-  const onMouseDown = (e: React.MouseEvent) => {
+
+  const pctFromEvent = (e: React.PointerEvent) => {
+    const rect = getImageContentRect();
+    if (!rect) return null;
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+      inside: e.clientX >= rect.left && e.clientX <= rect.left + rect.width && e.clientY >= rect.top && e.clientY <= rect.top + rect.height,
+    };
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
     const p = pctFromEvent(e);
-    if (!p) return;
+    if (!p?.inside) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
   };
-  const onMouseMove = (e: React.MouseEvent) => {
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag) return;
     const p = pctFromEvent(e);
-    if (p) setDrag({ ...drag, x1: p.x, y1: p.y });
+    if (p) setDrag((current) => current ? { ...current, x1: p.x, y1: p.y } : null);
   };
-  const onMouseUp = () => {
+
+  const finishSelection = () => {
     if (!drag) return;
-    const x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1);
-    const w = Math.abs(drag.x1 - drag.x0), h = Math.abs(drag.y1 - drag.y0);
+    const x = Math.min(drag.x0, drag.x1);
+    const y = Math.min(drag.y0, drag.y1);
+    const w = Math.abs(drag.x1 - drag.x0);
+    const h = Math.abs(drag.y1 - drag.y0);
     setDrag(null);
-    if (w < 0.05 || h < 0.05) return;
-    const aw = job.analysis?.width || 1, ah = job.analysis?.height || 1;
-    onChange({ x: Math.round(x * aw), y: Math.round(y * ah), w: Math.round(w * aw), h: Math.round(h * ah) });
+    if (w < 0.02 || h < 0.02) return;
+    const rect = getImageContentRect();
+    const naturalWidth = rect?.naturalWidth || job.analysis?.width || 1;
+    const naturalHeight = rect?.naturalHeight || job.analysis?.height || 1;
+    onChange({
+      x: Math.round(x * naturalWidth),
+      y: Math.round(y * naturalHeight),
+      w: Math.max(1, Math.round(w * naturalWidth)),
+      h: Math.max(1, Math.round(h * naturalHeight)),
+    });
   };
-  const cropBox = (() => {
-    if (drag) return { left: Math.min(drag.x0, drag.x1) * 100, top: Math.min(drag.y0, drag.y1) * 100, width: Math.abs(drag.x1 - drag.x0) * 100, height: Math.abs(drag.y1 - drag.y0) * 100 };
-    if (hasCrop && job.analysis) {
-      const a = job.analysis;
-      return { left: (job.cropRegion!.x / a.width) * 100, top: (job.cropRegion!.y / a.height) * 100, width: (job.cropRegion!.w / a.width) * 100, height: (job.cropRegion!.h / a.height) * 100 };
-    }
-    return null;
+
+  const overlayBox = (() => {
+    const wrapper = boxRef.current?.getBoundingClientRect();
+    const content = getImageContentRect();
+    if (!wrapper || !content) return null;
+    let x: number, y: number, w: number, h: number;
+    if (drag) {
+      x = Math.min(drag.x0, drag.x1) * content.width;
+      y = Math.min(drag.y0, drag.y1) * content.height;
+      w = Math.abs(drag.x1 - drag.x0) * content.width;
+      h = Math.abs(drag.y1 - drag.y0) * content.height;
+    } else if (hasCrop && job.cropRegion) {
+      x = (job.cropRegion.x / content.naturalWidth) * content.width;
+      y = (job.cropRegion.y / content.naturalHeight) * content.height;
+      w = (job.cropRegion.w / content.naturalWidth) * content.width;
+      h = (job.cropRegion.h / content.naturalHeight) * content.height;
+    } else return null;
+    return {
+      left: content.left - wrapper.left + x,
+      top: content.top - wrapper.top + y,
+      width: w,
+      height: h,
+    };
   })();
+
   return (
     <div className="mt-2">
-      <div ref={boxRef} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp} className="relative select-none overflow-hidden rounded-lg border border-navy-700/60 cursor-crosshair" title={ar ? 'اسحب لتحديد منطقة المنتج' : 'Drag to select product area'}>
-        <img src={job.originalUrl} alt="crop source" className="max-h-64 w-full object-contain" />
-        {cropBox && <div className="pointer-events-none absolute border-2 border-gold-400 bg-gold-400/10" style={{ left: cropBox.left + '%', top: cropBox.top + '%', width: cropBox.width + '%', height: cropBox.height + '%' }} />}
+      <div
+        ref={boxRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finishSelection}
+        onPointerCancel={finishSelection}
+        onLostPointerCapture={finishSelection}
+        className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-lg border border-navy-700/60"
+        title={ar ? 'اسحب بإصبعك أو القلم لتحديد منطقة المنتج' : 'Drag with touch, pen or mouse to select the product'}
+      >
+        <img
+          ref={imageRef}
+          src={job.originalUrl}
+          alt="crop source"
+          draggable={false}
+          className="block max-h-64 w-full object-contain pointer-events-none"
+        />
+        {overlayBox && (
+          <div
+            className="pointer-events-none absolute border-2 border-gold-400 bg-gold-400/10"
+            style={{ left: overlayBox.left, top: overlayBox.top, width: overlayBox.width, height: overlayBox.height }}
+          />
+        )}
       </div>
-      <div className="mt-1 flex gap-1.5">
-        <button onClick={() => onChange(suggestCrop(job.analysis!))} disabled={!job.analysis} className="btn-dark !px-2 !py-1 !text-[10px]"><Crop size={11} /> {ar ? 'قص ذكي' : 'Smart crop'}</button>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        <button onClick={() => onChange(job.analysis ? suggestCrop(job.analysis) : null)} disabled={!job.analysis} className="btn-dark !px-2 !py-1 !text-[10px]"><Crop size={11} /> {ar ? 'قص ذكي' : 'Smart crop'}</button>
         <button onClick={() => onChange(null)} className="btn-dark !px-2 !py-1 !text-[10px]">{ar ? 'بدون قص (الصورة كاملة)' : 'No crop (full image)'}</button>
-        {hasCrop && job.analysis && <span className="self-center text-[10px] text-silver-400">{job.cropRegion!.w}×{job.cropRegion!.h}px</span>}
+        {hasCrop && job.cropRegion && <span className="self-center text-[10px] text-silver-400">{job.cropRegion.w}×{job.cropRegion.h}px</span>}
       </div>
     </div>
   );
