@@ -1,0 +1,9 @@
+export const BRAND_LOGO_URL = '/1797205525922.png';
+export const BRAND_NAME_AR = 'الأزرق لزينة السيارات';
+export const BRAND_NAME_EN = "AL'AZRAQ CAR ACCESSORIES";
+export const BRAND_TECHNICAL_NAME = 'ALAZRAQCARACCESSORIES';
+export const BRAND_ADDRESS_AR = 'صنعاء – شارع مأرب – أمام سوق الجبلي للقات.';
+export const BRAND_ADDRESS_EN = 'Sana’a – Ma’rib Street – in front of Al-Jabali Qat Market.';
+export const BRAND_CONTACT_NUMBERS = ['01257556', '777739395', '777739391', '772298290', '771891210'];
+export const BRAND_WHATSAPP_NUMBERS = ['967777739395', '967777739391', '967772298290', '967771891210'];
+export const BRAND_PRIMARY_WHATSAPP = BRAND_WHATSAPP_NUMBERS[0];
