@@ -33,11 +33,14 @@ export default function SharedCatalogPage() {
       return;
     }
     (async () => {
-      const { data: share } = await supabase
-        .from('catalog_shares')
-        .select('title, product_ids, expires_at')
-        .eq('token', token)
+      const { data: share, error: shareError } = await supabase
+        .rpc('get_catalog_share_by_token', { p_token: token })
         .maybeSingle();
+      if (shareError) {
+        setInvalid(true);
+        setLoading(false);
+        return;
+      }
       if (!share || (share.expires_at && new Date(share.expires_at) < new Date())) {
         setInvalid(true);
         setLoading(false);
