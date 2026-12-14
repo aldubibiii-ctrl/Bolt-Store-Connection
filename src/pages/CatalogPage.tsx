@@ -19,12 +19,13 @@ export default function CatalogPage() {
   useEffect(() => {
     Promise.all([
       supabase.from('categories').select('*').eq('is_active', true).order('sort_order'),
-      supabase
-        .from('products')
-        .select('id, sku, slug, name_ar, name_en, desc_ar, desc_en, category_id, subcategory_id, price, compare_at_price, fixed_currency, fixed_price, stock, is_available, brand, manufacturer, compatible_models, specs, images, source_url, vehicle_make, vehicle_model, vehicle_year, status, is_sample, sales_count, created_at, updated_at')
-        .eq('status', 'published')
-        .order('created_at', { ascending: false })
-        .range(0, 299),
+      supabase.rpc('get_products_for_catalog', {
+        p_category_id: null,
+        p_subcategory_id: null,
+        p_search: null,
+        p_limit: 200,
+        p_offset: 0,
+      }),
     ]).then(([catRes, prodRes]) => {
       setCategories((catRes.data as Category[]) || []);
       setProducts((prodRes.data as Product[]) || []);
